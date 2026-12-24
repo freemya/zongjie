@@ -1,27 +1,34 @@
-# AZSRuntimeExplorer
+# AZSRuntimeExplorer 0.2.0
 
-Read-only runtime inspection AddOn prototype for Azeroth Survivors / WoW 1.12-style Lua clients.
+Automatic, read-only runtime inspector for Azeroth Survivors. It does not require a chat box or slash-command entry.
 
-## Status
-Test build 0.1.0. The Interface AddOn layout is included. MPQ-Staging mirrors the same folder structure for packaging into a separately-created test archive. Neither startup loading nor MPQ discovery is claimed until verified on the target game build.
+## What changed in 0.2.0
+- Replaced the chat-command-first workflow with an automatically displayed inspection window.
+- Runs bounded scans on AddOn load, player login, and entering the world; includes a Rescan button.
+- Reads the runtime `AZS_GEAR` table without calling game functions.
+- Inspects the `AZSInspect`, `AZSInspectGear`, `AZSInspectGearScroll`, and `AZSInspectStats` globals when present.
+- Searches a bounded set of global names for gear/inspect objects.
+- Saves the latest report to `AZSRuntimeExplorerDB.lastReport` in SavedVariables.
 
-## Interface installation
-Copy `Interface/AddOns/AZSRuntimeExplorer/` into the game's Interface AddOns directory. Start the game and check whether the console appears. If not, the client may use a different AddOn loader, manifest version, or loading phase.
+## Install
+1. Close the game.
+2. Run PowerShell as the current Windows user (administrator rights are normally not required).
+3. Run `Install-AZSRuntimeExplorer.ps1` from this repository ZIP, or copy `Interface/AddOns/AZSRuntimeExplorer` into the game's `Interface/AddOns` directory.
+4. Start the game. The window should appear automatically if the client discovers and enables the AddOn.
 
-## Commands
-- `/azsx` — show console
-- `/azsx help`
-- `/azsx status`
-- `/azsx scan` — bounded global scan
-- `/azsx find GEAR` or `/azsx globals AZS`
-- `/azsx frames` — bounded frame enumeration if API exists
-- `/azsx sniff start|stop|show`
-- `/azsx export`
+The installer backs up every existing character-level `AddOns.txt` it changes, then adds `AZSRuntimeExplorer: enabled` if missing. It does not modify MPQ files or existing AddOn Lua files.
 
-The console input accepts the same commands. The prototype does not execute arbitrary Lua or invoke arbitrary game functions.
+## Reports
+The report is stored in the account's SavedVariables as `AZSRuntimeExplorerDB.lastReport` after the client saves variables (usually on normal exit). It is safe to copy that file for diagnosis.
 
-## MPQ staging
-Create a NEW MPQ with the `Interface` folder from `MPQ-Staging/` at the archive root. Never overwrite common.MPQ or another original archive. An MPQ is only a container: the client must discover the archive and its AddOn loader must process the embedded TOC/Lua files. This is not guaranteed by the archive's presence.
+## Important limitations
+- This is an AddOn, not an injected DLL or external process reader.
+- The 0.1.0 prototype did not show because AddOn discovery/enabling was not established. 0.2.0 includes an installer for the character-level AddOns.txt format seen in this game.
+- Successful loading on the user's exact 0.8.28 build still needs a runtime test.
+- If the game ignores the Interface AddOns directory entirely, an AddOns.txt entry alone cannot force Lua execution.
+- No arbitrary Lua is executed, and game functions such as AZSInspect.RefreshGear are never called.
 
-## Test report
-Please report whether the console appears at character select, whether `/azsx status` works there, whether it appears after entering a run, and any Lua error text.
+## Files
+- `Interface/AddOns/AZSRuntimeExplorer/`: AddOn source.
+- `MPQ-Staging/Interface/AddOns/AZSRuntimeExplorer/`: identical packaging mirror for a separately created test MPQ.
+- `Install-AZSRuntimeExplorer.ps1`: backs up and enables the AddOn in existing character AddOns.txt files.
