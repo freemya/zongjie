@@ -1,1 +1,3 @@
-MPQ staging tree: create a NEW MPQ archive with the Interface folder at archive root. Do not replace any original game archive. The game must independently support loading this archive and scanning its embedded AddOn TOC.
+AZSRuntimeExplorer 0.2.0 MPQ staging mirror.
+
+Create a NEW MPQ with the Interface folder at the archive root. Do not overwrite original archives. AddOns.txt enabling still needs to be handled for the target character. The client must discover the archive and process the embedded AddOn TOC/Lua files; this is not guaranteed.
