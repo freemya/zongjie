@@ -1,0 +1,7 @@
+## Interface: 11200
+## Title: AZS Command Box (XML)
+## Notes: MPQ character-select XML plus Lua loading test
+## Version: 0.1.0
+## SavedVariables: AZSCommandBoxXMLDB
+AZSCommandBoxxml.lua
+AZSCommandBoxxml.xml
