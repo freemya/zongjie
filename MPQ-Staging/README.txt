@@ -1,0 +1,1 @@
+MPQ staging tree: create a NEW MPQ archive with the Interface folder at archive root. Do not replace any original game archive. The game must independently support loading this archive and scanning its embedded AddOn TOC.
