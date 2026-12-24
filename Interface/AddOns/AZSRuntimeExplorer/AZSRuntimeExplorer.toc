@@ -1,8 +1,8 @@
 ## Interface: 11200
 ## Title: AZS Runtime Explorer
-## Notes: Read-only runtime inspection console for Azeroth Survivors
+## Notes: Automatic read-only AZS runtime and gear inspection
 ## Author: freemya
-## Version: 0.1.0
+## Version: 0.2.0
 ## SavedVariables: AZSRuntimeExplorerDB
 
 Core.lua
