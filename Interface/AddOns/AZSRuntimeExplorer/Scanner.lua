@@ -1,47 +1,119 @@
-local AZS=AZSRuntimeExplorer
-function AZS:FindGlobals(term,limit)
- term=string.lower(tostring(term or "")); if term=="" then term="azs" end
- limit=tonumber(limit) or 100; local count,shown=0,0
- self:Log("Searching global names for: "..term)
- for key,value in pairs(getfenv(0)) do
-  count=count+1
-  if count>5000 then self:Log("Stopped at 5000 globals (safety limit)."); break end
-  local name=tostring(key)
-  if string.find(string.lower(name),term,1,true) then
-   self:Log(name.." ["..type(value).."]"); shown=shown+1
-   if shown>=limit then break end
+local AZS = AZSRuntimeExplorer
+
+local function SafeCall(fn, object, ...)
+ if type(fn) ~= "function" then return nil end
+ local ok, a, b, c = pcall(fn, object, ...)
+ if ok then return a, b, c end
+ return nil
+end
+
+local function Add(lines, value)
+ table.insert(lines, tostring(value))
+end
+
+local function ReadObjectText(lines, name, object)
+ if type(object) ~= "table" then return end
+ local text = SafeCall(object.GetText, object)
+ if text ~= nil and tostring(text) ~= "" then
+  Add(lines, name .. ".text = " .. tostring(text))
+ end
+ local shown = SafeCall(object.IsShown, object)
+ if shown ~= nil then Add(lines, name .. ".shown = " .. tostring(shown)) end
+ local width = SafeCall(object.GetWidth, object)
+ local height = SafeCall(object.GetHeight, object)
+ if width or height then Add(lines, name .. ".size = " .. tostring(width) .. " x " .. tostring(height)) end
+end
+
+local function ReadGearTable(lines)
+ local gear = getfenv(0).AZS_GEAR
+ if type(gear) ~= "table" then
+  Add(lines, "AZS_GEAR: not present in this screen/state")
+  return
+ end
+ Add(lines, "AZS_GEAR entries:")
+ local count = 0
+ for key, item in pairs(gear) do
+  count = count + 1
+  if count > 80 then Add(lines, "... gear limit reached"); break end
+  if type(item) == "table" then
+   Add(lines, "  [" .. tostring(key) .. "] name=" .. tostring(item.name) ..
+    " | slot=" .. tostring(item.slot) .. " | bonus=" .. tostring(item.bonus) ..
+    " | text=" .. tostring(item.text) .. " | icon=" .. tostring(item.icon))
+  else
+   Add(lines, "  [" .. tostring(key) .. "] " .. tostring(item))
   end
  end
- self:Log("Matched "..tostring(shown).." names.")
+ if count == 0 then Add(lines, "  (empty)") end
 end
-function AZS:ScanGlobals()
- local count,tables=0,0
- for key,value in pairs(getfenv(0)) do
-  count=count+1; if type(value)=="table" then tables=tables+1 end
-  if count>=5000 then break end
- end
- self:Log("Global scan inspected up to "..tostring(count).."; table globals="..tostring(tables))
-end
-function AZS:ScanFrames()
- if type(EnumerateFrames)~="function" then self:Log("EnumerateFrames API unavailable in this client."); return end
- local frame,count=EnumerateFrames(),0
- while frame and count<300 do
-  count=count+1
-  local name=frame.GetName and frame:GetName() or nil
-  local shown=frame.IsShown and frame:IsShown()
-  if name or shown then
-   local line="Frame "..tostring(name or "(unnamed)").." shown="..tostring(shown)
-   self:Log(line); self:Record(line)
+
+local function ReadInspectObjects(lines)
+ local env = getfenv(0)
+ local names = {"AZSInspect", "AZSInspectGear", "AZSInspectGearScroll", "AZSInspectStats"}
+ local total = 0
+ for i = 1, table.getn(names) do
+  local name = names[i]
+  local object = env[name]
+  if object ~= nil then
+   total = total + 1
+   Add(lines, name .. " = " .. type(object))
+   if type(object) == "table" then
+    for k, v in pairs(object) do
+     if type(v) ~= "function" then
+      Add(lines, "  " .. tostring(k) .. " = " .. tostring(v) .. " [" .. type(v) .. "]")
+     end
+    end
+    ReadObjectText(lines, name, object)
+    if type(object.GetChildren) == "function" then
+     local ok, child = pcall(object.GetChildren, object)
+     local n = 0
+     while ok and child and n < 60 do
+      n = n + 1
+      local childName = SafeCall(child.GetName, child) or "(unnamed child)"
+      Add(lines, "  child: " .. tostring(childName) .. " [" .. tostring(SafeCall(child.GetObjectType, child)) .. "]")
+      ReadObjectText(lines, tostring(childName), child)
+      child = nil
+      if type(object.GetChildren) == "function" then
+       local result = {pcall(object.GetChildren, object)}
+       if result[1] then
+        for j = 2, table.getn(result) do
+         if result[j] == child then child = result[j] end
+        end
+       end
+      end
+      break
+     end
+    end
+   end
   end
-  frame=EnumerateFrames(frame)
  end
- self:Log("Frame scan inspected "..tostring(count).." frames (limit 300).")
+ if total == 0 then Add(lines, "Inspect objects are not initialized in this state.") end
 end
-function AZS:Sniff(action)
- if action=="start" then self.sniffing=true; self:Log("Recording system/loot chat events.")
- elseif action=="stop" then self.sniffing=false; self:Log("Recording stopped.")
- elseif action=="show" then
-  local n=table.getn(self.notes); self:Log("Recorded entries: "..tostring(n))
-  local first=math.max(1,n-20); for i=first,n do self:Log(self.notes[i]) end
- else self:Log("Usage: sniff start|stop|show") end
+
+function AZS:ScanRuntime(reason)
+ local lines = {}
+ Add(lines, "AZS Runtime Explorer " .. self.version)
+ Add(lines, "Reason: " .. tostring(reason))
+ Add(lines, "Player: " .. tostring(UnitName and UnitName("player") or "(not in world)"))
+ Add(lines, "Realm: " .. tostring(GetRealmName and GetRealmName() or "(unavailable)"))
+ Add(lines, "---- gear data ----")
+ ReadGearTable(lines)
+ Add(lines, "---- inspect objects ----")
+ ReadInspectObjects(lines)
+
+ Add(lines, "---- matching global names ----")
+ local env = getfenv(0)
+ local count, shown = 0, 0
+ for key, value in pairs(env) do
+  count = count + 1
+  local name = tostring(key)
+  local lower = string.lower(name)
+  if string.find(lower, "azsinspect", 1, true) or string.find(lower, "azsgear", 1, true) or string.find(lower, "gear", 1, true) then
+   Add(lines, name .. " [" .. type(value) .. "]")
+   shown = shown + 1
+   if shown >= 100 then Add(lines, "... name limit reached"); break end
+  end
+  if count >= 12000 then Add(lines, "... global scan limit reached"); break end
+ end
+ Add(lines, "Globals inspected: " .. tostring(count) .. "; matches: " .. tostring(shown))
+ return lines
 end
