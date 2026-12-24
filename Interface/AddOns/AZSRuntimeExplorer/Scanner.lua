@@ -12,7 +12,6 @@ local function Add(lines, value)
 end
 
 local function ReadObjectText(lines, name, object)
- if type(object) ~= "table" then return end
  local text = SafeCall(object.GetText, object)
  if text ~= nil and tostring(text) ~= "" then
   Add(lines, name .. ".text = " .. tostring(text))
@@ -22,6 +21,38 @@ local function ReadObjectText(lines, name, object)
  local width = SafeCall(object.GetWidth, object)
  local height = SafeCall(object.GetHeight, object)
  if width or height then Add(lines, name .. ".size = " .. tostring(width) .. " x " .. tostring(height)) end
+end
+
+local function ReadChildren(lines, name, object)
+ if type(object.GetChildren) == "function" then
+  local result = {pcall(object.GetChildren, object)}
+  if result[1] then
+   for i = 2, table.getn(result) do
+    local child = result[i]
+    if child then
+     local childName = SafeCall(child.GetName, child) or "(unnamed child)"
+     local objectType = SafeCall(child.GetObjectType, child)
+     Add(lines, "  child: " .. tostring(childName) .. " [" .. tostring(objectType) .. "]")
+     ReadObjectText(lines, tostring(childName), child)
+    end
+   end
+  end
+ end
+ if type(object.GetRegions) == "function" then
+  local result = {pcall(object.GetRegions, object)}
+  if result[1] then
+   for i = 2, table.getn(result) do
+    local region = result[i]
+    if region then
+     local regionName = SafeCall(region.GetName, region) or "(unnamed region)"
+     local text = SafeCall(region.GetText, region)
+     if text ~= nil and tostring(text) ~= "" then
+      Add(lines, "  region text [" .. tostring(regionName) .. "] = " .. tostring(text))
+     end
+    end
+   end
+  end
+ end
 end
 
 local function ReadGearTable(lines)
@@ -63,26 +94,7 @@ local function ReadInspectObjects(lines)
      end
     end
     ReadObjectText(lines, name, object)
-    if type(object.GetChildren) == "function" then
-     local ok, child = pcall(object.GetChildren, object)
-     local n = 0
-     while ok and child and n < 60 do
-      n = n + 1
-      local childName = SafeCall(child.GetName, child) or "(unnamed child)"
-      Add(lines, "  child: " .. tostring(childName) .. " [" .. tostring(SafeCall(child.GetObjectType, child)) .. "]")
-      ReadObjectText(lines, tostring(childName), child)
-      child = nil
-      if type(object.GetChildren) == "function" then
-       local result = {pcall(object.GetChildren, object)}
-       if result[1] then
-        for j = 2, table.getn(result) do
-         if result[j] == child then child = result[j] end
-        end
-       end
-      end
-      break
-     end
-    end
+    ReadChildren(lines, name, object)
    end
   end
  end
