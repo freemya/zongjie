@@ -1,0 +1,76 @@
+<Ui>
+    <Frame name="AZSCommandBoxXMLFrame" parent="GlueParent" movable="true" enableMouse="true" frameStrata="DIALOG" hidden="false">
+        <Size>
+            <AbsDimension x="440" y="300"/>
+        </Size>
+        <Anchors>
+            <Anchor point="CENTER">
+                <Offset><AbsDimension x="0" y="0"/></Offset>
+            </Anchor>
+        </Anchors>
+        <Backdrop bgFile="Interface\\DialogFrame\\UI-DialogBox-Background" edgeFile="Interface\\DialogFrame\\UI-DialogBox-Border" tile="true">
+            <BackgroundInsets>
+                <AbsInset left="11" right="12" top="12" bottom="11"/>
+            </BackgroundInsets>
+            <TileSize><AbsValue val="32"/></TileSize>
+            <EdgeSize><AbsValue val="32"/></EdgeSize>
+        </Backdrop>
+        <Layers>
+            <Layer level="OVERLAY">
+                <FontString name="$parentTitle" inherits="GameFontNormalLarge">
+                    <Anchors>
+                        <Anchor point="TOP"><Offset><AbsDimension x="0" y="-18"/></Offset></Anchor>
+                    </Anchors>
+                    <Text>AZS MPQ Command Box - XML</Text>
+                </FontString>
+                <FontString name="$parentHint" inherits="GameFontHighlightSmall">
+                    <Anchors>
+                        <Anchor point="TOPLEFT"><Offset><AbsDimension x="22" y="-48"/></Offset></Anchor>
+                    </Anchors>
+                    <Text>人物选择界面加载测试：输入 help 查看命令</Text>
+                </FontString>
+            </Layer>
+        </Layers>
+        <Frames>
+            <EditBox name="AZSCommandBoxXMLOutput" multiLine="true" autoFocus="false">
+                <Size><AbsDimension x="394" y="174"/></Size>
+                <Anchors>
+                    <Anchor point="TOPLEFT"><Offset><AbsDimension x="22" y="-72"/></Offset></Anchor>
+                </Anchors>
+                <FontString inherits="GameFontHighlightSmall"/>
+                <Scripts>
+                    <OnEscapePressed>this:ClearFocus();</OnEscapePressed>
+                </Scripts>
+            </EditBox>
+            <EditBox name="AZSCommandBoxXMLInput" inherits="InputBoxTemplate" autoFocus="false">
+                <Size><AbsDimension x="285" y="28"/></Size>
+                <Anchors>
+                    <Anchor point="BOTTOMLEFT"><Offset><AbsDimension x="22" y="22"/></Offset></Anchor>
+                </Anchors>
+                <Scripts>
+                    <OnEnterPressed>AZSCommandBoxXML_Run();</OnEnterPressed>
+                    <OnEscapePressed>this:ClearFocus();</OnEscapePressed>
+                </Scripts>
+            </EditBox>
+            <Button name="$parentRunButton" inherits="UIPanelButtonTemplate">
+                <Size><AbsDimension x="105" y="26"/></Size>
+                <Anchors>
+                    <Anchor point="LEFT" relativeTo="AZSCommandBoxXMLInput" relativePoint="RIGHT"><Offset><AbsDimension x="10" y="0"/></Offset></Anchor>
+                </Anchors>
+                <Text>执行命令</Text>
+                <Scripts><OnClick>AZSCommandBoxXML_Run();</OnClick></Scripts>
+            </Button>
+            <Button name="$parentCloseButton" inherits="UIPanelCloseButton">
+                <Anchors>
+                    <Anchor point="TOPRIGHT"><Offset><AbsDimension x="-5" y="-5"/></Offset></Anchor>
+                </Anchors>
+                <Scripts><OnClick>AZSCommandBoxXMLFrame:Hide();</OnClick></Scripts>
+            </Button>
+        </Frames>
+        <Scripts>
+            <OnLoad>AZSCommandBoxXML_OnLoad(this);</OnLoad>
+            <OnDragStart>this:StartMoving();</OnDragStart>
+            <OnDragStop>this:StopMovingOrSizing();</OnDragStop>
+        </Scripts>
+    </Frame>
+</Ui>
