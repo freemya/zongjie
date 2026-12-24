@@ -29,7 +29,7 @@ if ($files.Count -eq 0) {
 
 $changed = 0
 foreach ($file in $files) {
-    $raw = Get-Content $file.FullName -Raw
+    $raw = [System.IO.File]::ReadAllText($file.FullName)
     if ($raw -match '(?im)^\s*AZSRuntimeExplorer\s*:') {
         if ($raw -match '(?im)^\s*AZSRuntimeExplorer\s*:\s*enabled\s*$') {
             Write-Host "Already enabled: $($file.FullName)"
@@ -43,7 +43,7 @@ foreach ($file in $files) {
 
     $backupFile = "$($file.FullName).bak-$(Get-Date -Format 'yyyyMMdd-HHmmss')"
     Copy-Item $file.FullName $backupFile -Force
-    Set-Content -LiteralPath $file.FullName -Value $raw -Encoding UTF8 -NoNewline
+    [System.IO.File]::WriteAllText($file.FullName, $raw, (New-Object System.Text.UTF8Encoding($false)))
     $changed++
     Write-Host "Enabled in: $($file.FullName)"
 }
