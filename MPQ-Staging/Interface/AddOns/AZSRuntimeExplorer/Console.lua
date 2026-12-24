@@ -33,7 +33,7 @@ function AZS:CreateConsole()
  self:Log("Console created. Type help for commands.")
 end
 function AZS:Command(message)
- local cmd,arg=string.match(tostring(message or ""),"^%s*(%S*)%s*(.-)%s*$")
+ local _,_,cmd,arg=string.find(tostring(message or ""),"^%s*(%S*)%s*(.-)%s*$")
  cmd=string.lower(cmd or ""); arg=arg or ""
  if cmd=="" or cmd=="show" then
   if self.console then self.console.frame:Show() else self:CreateConsole() end
