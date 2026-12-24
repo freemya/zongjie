@@ -1,0 +1,6 @@
+## Interface: 11200
+## Title: AZS Command Box (Lua)
+## Notes: MPQ character-select command box loading test
+## Version: 0.1.0
+## SavedVariables: AZSCommandBoxDB
+AZSCommandBox.lua
