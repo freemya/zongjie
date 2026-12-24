@@ -14,6 +14,7 @@ function AZS:ShowReport(lines)
  if not self.console or not self.console.output then return end
  local out = table.concat(lines, "\n")
  self.console.output:SetText(out)
+ self.console.output:SetHeight(math.max(360, table.getn(lines) * 14 + 30))
  self.console.output:SetCursorPosition(0)
 end
 
